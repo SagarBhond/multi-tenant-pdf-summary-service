@@ -1,0 +1,61 @@
+version: "3.9"
+
+services:
+  mongo:
+    image: mongo:6.0
+    container_name: mongo
+    restart: always
+    ports:
+      - "27017:27017"
+
+  postgres:
+    image: postgres:15
+    container_name: postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  minio:
+    image: minio/minio
+    container_name: minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+
+  app:
+    build: ./app
+    container_name: pdf-ingest
+    environment:
+      MONGO_URI: "mongodb://mongo:27017"
+      CENTRAL_PG_HOST: "postgres"
+      CENTRAL_PG_PORT: "5432"
+      CENTRAL_PG_ADMIN_USER: "postgres"
+      CENTRAL_PG_ADMIN_PASSWORD: "postgres"
+      S3_ENDPOINT: "http://minio:9000"
+      S3_ACCESS_KEY: "minioadmin"
+      S3_SECRET_KEY: "minioadmin"
+      S3_BUCKET: "pdf-storage"
+      API_TOKEN: "supersecret-token"
+      OPENAI_API_KEY: "<your_api_key_here>"  # optional
+    depends_on:
+      - mongo
+      - postgres
+      - minio
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./app:/app
+
+volumes:
+  pgdata:
+  minio_data:

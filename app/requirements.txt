@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+pymongo
+psycopg2-binary
+python-multipart
+PyPDF2
+boto3
+requests
+openai
+python-dotenv
